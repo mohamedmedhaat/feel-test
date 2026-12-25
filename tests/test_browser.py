@@ -37,7 +37,7 @@ def browser_is_missing() -> bool:
 
 @unittest.skipIf(browser_is_missing(), "run: playwright install chromium")
 class BrowserTest(unittest.TestCase):
-    def visit(self, page: str) -> dict:
+    def visit(self, page: str | Path) -> dict:
         with (
             tempfile.TemporaryDirectory() as folder,
             contextlib.redirect_stdout(io.StringIO()) as output,
@@ -59,6 +59,13 @@ class BrowserTest(unittest.TestCase):
         report = self.visit("clean.html")
         self.assertEqual(report["findings"], [])
         self.assertEqual(report["taps"], 3)  # all three buttons
+
+    def test_a_page_that_does_not_scroll_is_never_called_clean(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder, "locked.html")
+            page.write_text("<body style='height: 3000px; overflow: hidden'><h1>Locked</h1>")
+            kinds = [finding["kind"] for finding in self.visit(page)["findings"]]
+        self.assertEqual(kinds, ["DID NOT SCROLL"])
 
     def test_a_page_that_did_not_open_is_never_called_clean(self):
         class Broken(BaseHTTPRequestHandler):

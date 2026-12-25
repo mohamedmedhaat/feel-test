@@ -28,10 +28,10 @@ Each serious finding comes with a film strip, here the flash:
 ## Install
 
 Python 3.10 or newer. [ffmpeg](https://ffmpeg.org) is needed for flashes and film strips; the rest
-works without it. From this folder:
+works without it.
 
 ```
-pip install .
+pip install git+https://github.com/mohamedmedhaat/feel-test
 playwright install chromium
 ```
 
@@ -79,7 +79,7 @@ Test on a copy if yours does that.
 
 ## Tests
 
-`python -m unittest` after the install. The analysis is tested on made-up recordings. A real browser
+`pip install . && python -m unittest` in a copy of this repository. The analysis is tested on made-up recordings. A real browser
 then has to find all eight planted faults in `examples/faults.html` and stay silent on
 `examples/clean.html`.
 

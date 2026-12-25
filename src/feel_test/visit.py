@@ -138,14 +138,19 @@ class Finger:
 
     async def use_page(self, flicks: int) -> None:
         await self.tap_some(max(3, self.max_taps * 6 // 10))
-        stuck = 0
+        moved, stuck = False, 0
         for _ in range(flicks):
             before = await self.scroll_position()
             await self.flick()
             await self.tap_some(1)
-            stuck += abs(await self.scroll_position() - before) < 3
+            still = abs(await self.scroll_position() - before) < 3
+            moved, stuck = moved or not still, stuck + still
             if stuck > 1:  # the end of the page
                 break
+        below = await self.page.evaluate("document.documentElement.scrollHeight - innerHeight")
+        if flicks and not moved and below > 50:
+            text = f"{below} px lie below the screen, but nothing moved: only the top was tested"
+            self.recording.findings.append(Finding("DID NOT SCROLL", now(), 3, text))
         for _ in range(flicks + 2):
             await self.flick(up=True)
             await self.tap_some(2)
@@ -219,18 +224,17 @@ class Finger:
 
     async def flick(self, up: bool = False) -> None:
         start = now()
-        distance = self.chance.uniform(380, 560)
-        await self.devtools.send(
-            "Input.synthesizeScrollGesture",
-            {
-                "x": WIDTH * 0.6 + self.chance.uniform(-30, 30),
-                "y": HEIGHT * (0.35 if up else 0.7),
-                "yDistance": distance if up else -distance,
-                "speed": int(self.chance.uniform(1500, 2600)),
-                "preventFling": False,
-                "gestureSourceType": "touch",
-            },
-        )
+        way = self.chance.uniform(380, 540) * (1 if up else -1)
+        duration = abs(way) / self.chance.uniform(1.5, 2.6)  # ms, at that many px per ms
+        x = WIDTH * 0.6 + self.chance.uniform(-30, 30)
+        y = HEIGHT * (0.33 if up else 0.7)
+        # Single finger events: Chrome's ready-made touch scroll moves nothing on Linux.
+        await self._touch("touchStart", [{"x": x, "y": y}])
+        moves = max(4, round(duration / 16))
+        for move in range(1, moves + 1):
+            await asyncio.sleep(max(0, start + duration * move / moves - now()) / 1000)
+            await self._touch("touchMove", [{"x": x, "y": y + way * move / moves}])
+        await self._touch("touchEnd", [])
         await asyncio.sleep(self.chance.uniform(0.5, 0.9))
         self._log(start, "flick up" if up else "flick down")
         empty = await self.page.evaluate(EMPTY_PICTURES)
