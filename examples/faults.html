@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Page with eight faults</title>
+<style>
+  body { margin: 0; font: 17px/1.5 system-ui; background: #fff; color: #111; }
+  h1 { padding: 0 20px; }
+  button { min-height: 48px; padding: 0 20px; margin: 8px 20px; font-size: 17px; }
+  section { min-height: 300px; padding: 28px 20px; border-bottom: 1px solid #ddd; }
+  #details { max-height: 0; overflow: hidden; padding: 0 20px; transition: max-height .3s ease; }
+  #details.open { max-height: 200px; }
+  #box { width: 80px; height: 80px; margin: 20px; background: #06c; }
+  #tiny { width: 18px; height: 16px; min-height: 0; padding: 0; font-size: 10px; }
+  #holder { position: relative; height: 0; }
+  #veil { position: absolute; top: -62px; left: 0; width: 300px; height: 60px; background: #fff8; }
+</style>
+<div id="top"></div>
+<h1>Tea shop</h1>
+<button id="more" aria-expanded="false">Show details</button>
+<div id="details"><p>Details here, calm and smooth.</p></div>
+<button id="count">Count</button> <b id="number">0</b>
+<button id="dead">Size guide</button>
+<button id="slow">Filters</button>
+<button id="flash">Dark look</button>
+<button id="jerk">Move box</button>
+<div id="box"></div>
+<button id="tiny">i</button>
+<button id="under">Colours</button>
+<div id="holder"><div id="veil"></div></div>
+<main id="text"></main>
+<script>
+  const $ = id => document.getElementById(id);
+  const block = ms => { const start = performance.now(); while (performance.now() - start < ms); };
+  for (let part = 1; part <= 8; part++) {
+    $('text').insertAdjacentHTML('beforeend',
+      `<section><h2>Part ${part}</h2><p>${'Some calm text to read. '.repeat(14)}</p></section>`);
+  }
+  // Healthy, like on the clean page.
+  $('more').onclick = () => $('details').classList.toggle('open');
+  $('count').onclick = () => { $('number').textContent++; };
+
+  // Faults 1 to 3 are in the page itself: #dead does nothing, #tiny is tiny, #veil covers #under.
+  // Fault 4: a banner arrives late and pushes everything down.
+  setTimeout(() => {
+    $('top').innerHTML = '<div style="height:120px;background:#fc0">Late banner</div>';
+  }, 1500);
+  // Fault 5: the button answers after almost half a second.
+  $('slow').onclick = () => { block(450); $('number').textContent = 'f'; };
+  // Fault 6: the whole screen turns black for a moment.
+  $('flash').onclick = () => {
+    const cover = document.createElement('div');
+    cover.style.cssText = 'position:fixed;inset:0;background:#000;z-index:9';
+    document.body.append(cover);
+    setTimeout(() => cover.remove(), 180);
+  };
+  // Fault 7: the box slides, then leaps 110 px in one frame.
+  $('jerk').onclick = () => {
+    let frame = 0;
+    const slide = () => {
+      frame++;
+      $('box').style.transform = `translateX(${frame * 3 + (frame < 15 ? 0 : 110)}px)`;
+      if (frame < 34) requestAnimationFrame(slide);
+    };
+    slide();
+  };
+  // Fault 8: the page freezes once while scrolling.
+  let frozen = false;
+  addEventListener('scroll', () => {
+    if (scrollY > 900 && !frozen) { frozen = true; block(350); }
+  });
+</script>
+</html>
